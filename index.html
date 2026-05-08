@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Productivity Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #eeece6;
+      --text-primary: #1a1a18;
+      --text-secondary: #5f5e5a;
+      --text-tertiary: #9b9a96;
+      --border-light: rgba(0,0,0,0.1);
+      --border-mid: rgba(0,0,0,0.18);
+      --teal: #1D9E75;
+      --teal-light: #E1F5EE;
+      --teal-dark: #085041;
+      --purple-light: #EEEDFE;
+      --purple-dark: #3C3489;
+      --blue-light: #E6F1FB;
+      --blue-dark: #0C447C;
+      --amber-light: #FAEEDA;
+      --amber-dark: #633806;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1c;
+        --bg-secondary: #2a2a28;
+        --bg-tertiary: #141412;
+        --text-primary: #f0ede6;
+        --text-secondary: #a8a7a2;
+        --text-tertiary: #6e6d69;
+        --border-light: rgba(255,255,255,0.1);
+        --border-mid: rgba(255,255,255,0.18);
+        --teal-light: #04342C;
+        --teal-dark: #9FE1CB;
+        --purple-light: #26215C;
+        --purple-dark: #CEC BF6;
+        --blue-light: #042C53;
+        --blue-dark: #B5D4F4;
+        --amber-light: #412402;
+        --amber-dark: #FAC775;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      max-width: 860px;
+      margin: 0 auto 1.5rem;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    header .date {
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    .dash {
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+    }
+
+    .card-full { grid-column: 1 / -1; }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-tertiary);
+      margin-bottom: 12px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .metric {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .metric-val {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .metric-lbl {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 0.5px solid var(--border-light);
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .task-row:last-child { border-bottom: none; }
+    .task-row:hover { opacity: 0.8; }
+    .task-row.done .task-text { text-decoration: line-through; color: var(--text-tertiary); }
+
+    .cb {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-mid);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .cb.checked { background: var(--teal); border-color: var(--teal); }
+    .cb.checked::after {
+      content: '';
+      width: 8px; height: 5px;
+      border-left: 1.5px solid white;
+      border-bottom: 1.5px solid white;
+      transform: rotate(-45deg) translateY(-1px);
+      display: block;
+    }
+
+    .task-text { font-size: 14px; color: var(--text-primary); flex: 1; }
+
+    .tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+
+    .tag-work     { background: var(--blue-light);   color: var(--blue-dark); }
+    .tag-health   { background: var(--teal-light);   color: var(--teal-dark); }
+    .tag-learn    { background: var(--purple-light);  color: var(--purple-dark); }
+    .tag-personal { background: var(--amber-light);  color: var(--amber-dark); }
+
+    .new-task-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .new-task-row input {
+      flex: 1;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-light);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .new-task-row input:focus { border-color: var(--teal); }
+
+    button {
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-mid);
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button:hover  { background: var(--bg-secondary); }
+    button:active { transform: scale(0.97); }
+
+    .mode-tabs {
+      display: flex;
+      gap: 4px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .mode-tab {
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 99px;
+      color: var(--text-secondary);
+    }
+
+    .mode-tab.active {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-color: var(--border-mid);
+    }
+
+    .timer-display {
+      font-size: 52px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: center;
+      letter-spacing: -2px;
+      margin: 12px 0;
+    }
+
+    .timer-controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--bg-secondary);
+      border-radius: 2px;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--teal);
+      border-radius: 2px;
+      transition: width 0.5s;
+    }
+
+    .day-lbl {
+      display: flex;
+      gap: 4px;
+      padding-left: 98px;
+      margin-bottom: 4px;
+    }
+
+    .day-lbl span {
+      width: 22px;
+      font-size: 10px;
+      color: var(--text-tertiary);
+      text-align: center;
+    }
+
+    .habit-grid { display: grid; gap: 10px; }
+
+    .habit-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .habit-name {
+      font-size: 13px;
+      color: var(--text-primary);
+      width: 90px;
+      flex-shrink: 0;
+    }
+
+    .habit-dots { display: flex; gap: 4px; flex: 1; }
+
+    .dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: 0.5px solid var(--border-light);
+      cursor: pointer;
+      transition: all 0.15s;
+      background: var(--bg-secondary);
+    }
+
+    .dot:hover { border-color: var(--teal); }
+    .dot.on { background: var(--teal); border-color: var(--teal); }
+    .dot.today { border: 1.5px solid var(--teal); }
+
+    .streak {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      width: 28px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 600px) {
+      .dash { grid-template-columns: 1fr; }
+      .card-full { grid-column: 1; }
+      .metric-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>My dashboard</h1>
+  <span class="date" id="today-date"></span>
+</header>
+
+<div class="dash">
+
+  <div class="card card-full">
+    <div class="card-label">Today at a glance</div>
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-val" id="m-tasks">0/5</div><div class="metric-lbl">Tasks done</div></div>
+      <div class="metric"><div class="metric-val" id="m-focus">0</div><div class="metric-lbl">Focus mins</div></div>
+      <div class="metric"><div class="metric-val" id="m-streak">4</div><div class="metric-lbl">Day streak</div></div>
+      <div class="metric"><div class="metric-val" id="m-habits">0%</div><div class="metric-lbl">Habits done</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Tasks</div>
+    <div id="task-list"></div>
+    <div class="new-task-row">
+      <input id="new-task-input" type="text" placeholder="Add a task…" onkeydown="if(event.key==='Enter')addTask()">
+      <button onclick="addTask()"><i class="ti ti-plus"></i></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Focus timer</div>
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="setMode(25,this)">Focus</button>
+      <button class="mode-tab" onclick="setMode(5,this)">Short break</button>
+      <button class="mode-tab" onclick="setMode(15,this)">Long break</button>
+    </div>
+    <div class="timer-display" id="timer-display">25:00</div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="timer-bar" style="width:100%"></div></div>
+    <div class="timer-controls">
+      <button onclick="toggleTimer()" id="timer-btn"><i class="ti ti-player-play"></i> Start</button>
+      <button onclick="resetTimer()"><i class="ti ti-refresh"></i> Reset</button>
+    </div>
+  </div>
+
+  <div class="card card-full">
+    <div class="card-label">Habit tracker — this week</div>
+    <div class="day-lbl" id="day-labels"></div>
+    <div class="habit-grid" id="habit-grid"></div>
+  </div>
+
+</div>
+
+<script>
+  const DAYS = ['M','T','W','T','F','S','S'];
+  const today = new Date().getDay();
+  const todayIdx = today === 0 ? 6 : today - 1;
+
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+
+  const tasks = [
+    {text:'Review project proposal', tag:'work', done:false},
+    {text:'Morning workout', tag:'health', done:false},
+    {text:'Read 20 pages', tag:'learn', done:false},
+    {text:'Call mom', tag:'personal', done:false},
+    {text:'Plan next week', tag:'work', done:false},
+  ];
+
+  const habits = [
+    {name:'Exercise', done:[1,1,1,1,0,0,0]},
+    {name:'Meditate', done:[1,0,1,1,1,0,0]},
+    {name:'Read', done:[1,1,0,1,0,0,0]},
+    {name:'No sugar', done:[0,1,1,0,0,0,0]},
+  ];
+
+  function renderTasks() {
+    const list = document.getElementById('task-list');
+    list.innerHTML = tasks.map((t,i) => `
+      <div class="task-row ${t.done?'done':''}" onclick="toggleTask(${i})">
+        <div class="cb ${t.done?'checked':''}"></div>
+        <span class="task-text">${t.text}</span>
+        <span class="tag tag-${t.tag}">${t.tag}</span>
+      </div>`).join('');
+    updateMetrics();
+  }
+
+  function toggleTask(i) { tasks[i].done = !tasks[i].done; renderTasks(); }
+
+  function addTask() {
+    const inp = document.getElementById('new-task-input');
+    if (!inp.value.trim()) return;
+    tasks.push({text: inp.value.trim(), tag:'personal', done:false});
+    inp.value = '';
+    renderTasks();
+  }
+
+  function renderHabits() {
+    document.getElementById('day-labels').innerHTML = DAYS.map((d,i) =>
+      `<span style="${i===todayIdx?'font-weight:600;color:var(--text-primary)':''}">${d}</span>`).join('');
+    document.getElementById('habit-grid').innerHTML = habits.map((h,hi) => `
+      <div class="habit-row">
+        <span class="habit-name">${h.name}</span>
+        <div class="habit-dots">
+          ${DAYS.map((_,di) => `<div class="dot ${h.done[di]?'on':''} ${di===todayIdx?'today':''}" onclick="toggleHabit(${hi},${di})"></div>`).join('')}
+        </div>
+        <span class="streak">🔥${h.done.filter(Boolean).length}</span>
+      </div>`).join('');
+    updateMetrics();
+  }
+
+  function toggleHabit(hi,di) { habits[hi].done[di] = habits[hi].done[di]?0:1; renderHabits(); }
+
+  function updateMetrics() {
+    const done = tasks.filter(t=>t.done).length;
+    document.getElementById('m-tasks').textContent = done+'/'+tasks.length;
+    const todayDone = habits.filter(h=>h.done[todayIdx]).length;
+    document.getElementById('m-habits').textContent = Math.round(todayDone/habits.length*100)+'%';
+  }
+
+  let timerInterval, timerRunning=false, timerTotal=25*60, timerLeft=25*60, focusSecs=0;
+
+  function setMode(mins, btn) {
+    document.querySelectorAll('.mode-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    clearInterval(timerInterval); timerRunning=false;
+    document.getElementById('timer-btn').innerHTML='<i class="ti ti-player-play"></i> Start';
+    timerTotal = mins*60; timerLeft = mins*60;
+    updateTimerDisplay();
+  }
+
+  function updateTimerDisplay() {
+    const m = Math.floor(timerLeft/60), s = timerLeft%60;
+    document.getElementById('timer-display').textContent = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+    document.getElementById('timer-bar').style.width = Math.round(timerLeft/timerTotal*100)+'%';
+  }
+
+  function toggleTimer() {
+    if (timerRunning) {
+      clearInterval(timerInterval); timerRunning=false;
+      document.getElementById('timer-btn').innerHTML='<i class="ti ti-player-play"></i> Start';
+    } else {
+      timerRunning=true;
+      document.getElementById('timer-btn').innerHTML='<i class="ti ti-player-pause"></i> Pause';
+      timerInterval = setInterval(()=>{
+        if (timerLeft<=0) { clearInterval(timerInterval); timerRunning=false; return; }
+        timerLeft--; focusSecs++;
+        document.getElementById('m-focus').textContent = Math.floor(focusSecs/60);
+        updateTimerDisplay();
+      },1000);
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval); timerRunning=false; timerLeft=timerTotal;
+    document.getElementById('timer-btn').innerHTML='<i class="ti ti-player-play"></i> Start';
+    updateTimerDisplay();
+  }
+
+  renderTasks();
+  renderHabits();
+  updateTimerDisplay();
+</script>
+</body>
+</html>
